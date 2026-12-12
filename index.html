@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParticleForge — Editor de efeitos de partículas para jogos</title>
+<style>
+:root{--bg:#14101c;--panel:#1e1828;--panel2:#262036;--line:#3a3049;--text:#f2eef8;--muted:#b3a8c9;--accent:#8b5cf6;--accent2:#ffb347;--good:#3ddc97;--bad:#ff6b6b;--gold:#ffd23f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:linear-gradient(135deg,#5b21b6,#9d2c6e);flex-wrap:wrap}
+header canvas{width:48px;height:48px;image-rendering:pixelated;background:#14101c;border:2px solid #ffffff33;border-radius:8px}
+header h1{margin:0;font-size:28px}header p{margin:2px 0 0;color:#f3e8ff;font-size:14px}
+header .ver{margin-left:auto;background:#ffffff22;border:1px solid #ffffff44;padding:4px 10px;border-radius:20px;font-size:13px}
+nav{display:flex;gap:8px;padding:12px 20px 0;flex-wrap:wrap}
+nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer}
+nav button.active{background:var(--accent);border-color:var(--accent);font-weight:700}
+main{padding:16px 20px 40px;max-width:1180px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:16px;align-items:start}
+.layout>*{min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.panel h2{margin:0 0 12px;font-size:18px}.panel h3{margin:16px 0 8px;font-size:15px;color:var(--accent2)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+label b{color:var(--text);float:right;font-variant-numeric:tabular-nums}
+input[type=text],select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:14px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 0}
+input[type=color]{width:100%;height:38px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 auto}
+button{cursor:pointer}.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.gold{background:#7a5b00;color:#ffe9a8}.btn.danger{background:#5c1a2e;color:#ffb3b3}
+.btn.small{padding:6px 10px;font-size:13px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.presets button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 8px;font-size:14px;font-weight:600}
+.presets button:hover{border-color:var(--accent2)}
+#stage{width:100%;height:420px;display:block;background:radial-gradient(ellipse at 50% 60%,#241a3d 0%,#0d0a14 75%);border:1px solid var(--line);border-radius:12px;cursor:crosshair;touch-action:manipulation}
+.stats{font-size:13px;color:var(--muted);line-height:1.7}.stats b{color:var(--text)}
+.statrow{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+#effectList{display:flex;flex-direction:column;gap:8px}
+.effect{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-width:0}
+.effect.sel{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.effect .dot{width:22px;height:22px;border-radius:50%;flex:0 0 auto;border:2px solid #ffffff33}
+.effect .info{min-width:0;flex:1}.effect .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.effect .sub{font-size:12px;color:var(--muted);margin-top:2px}
+#snippet{background:#0d0a14;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.55;overflow:auto;max-height:340px;white-space:pre;color:#d9f99d;font-family:ui-monospace,Menlo,Consolas,monospace}
+.setrow{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.setrow .info{flex:1;min-width:0}.setrow .name{font-weight:700}.setrow .sub{font-size:12px;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);margin-top:12px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2233;border:1px solid var(--accent2);color:var(--text);padding:12px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center}
+#toast.show{opacity:1}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}header h1{font-size:22px}#stage{height:320px}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div><h1>ParticleForge</h1><p>Editor de efeitos de partículas para jogos</p></div>
+  <span class="ver">v1.0.0</span>
+</header>
+<nav>
+  <button id="tabBtnEditor" class="active" onclick="showTab('editor')">✨ Editor</button>
+  <button id="tabBtnLib" onclick="showTab('lib')">📚 Biblioteca</button>
+</nav>
+<main>
+<section id="tab-editor" class="tab active">
+  <div class="layout">
+    <div class="panel">
+      <h2>Editar efeito</h2>
+      <label>Nome</label><input type="text" id="fName" maxlength="40">
+      <h3>Presets</h3>
+      <div class="presets" id="presetGrid"></div>
+      <h3>Emissão</h3>
+      <div id="slidersEmissao"></div>
+      <div class="grid2">
+        <div><label>Forma</label><select id="fShape">
+          <option value="circle">Círculo</option><option value="square">Quadrado</option>
+          <option value="star">Estrela</option><option value="spark">Faísca</option></select></div>
+        <div><label>Mesclagem</label><select id="fBlend">
+          <option value="lighter">Aditiva (brilho)</option><option value="source-over">Normal</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label>Emissor</label><select id="fEmitter">
+          <option value="point">Pontual</option><option value="line">Linha</option>
+          <option value="circle">Círculo</option></select></div>
+        <div><label>Cor inicial</label><input type="color" id="fColorStart"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Cor final</label><input type="color" id="fColorEnd"></div>
+        <div><label class="check" style="margin-top:26px"><input type="checkbox" id="fRainbow"> Cores variadas 🌈</label></div>
+      </div>
+      <h3>Ações</h3>
+      <div class="row">
+        <button class="btn" onclick="newEffect()">＋ Novo</button>
+        <button class="btn ghost" onclick="duplicateEffect()">⧉ Duplicar</button>
+        <button class="btn ghost" onclick="randomEffect()">🎲 Aleatório</button>
+        <button class="btn danger" onclick="deleteEffect()">🗑 Excluir</button>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>Prévia ao vivo</h2>
+        <canvas id="stage" width="720" height="420" title="Clique para explodir partículas aqui"></canvas>
+        <div class="statrow stats">
+          <span>Partículas vivas: <b id="statAlive">0</b></span>
+          <span>FPS: <b id="statFps">–</b></span>
+          <span>Emitidas: <b id="statEmitted">0</b></span>
+          <span>Efeitos no conjunto: <b id="statEffects">0</b></span>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn gold" id="btnBurst" onclick="burst()">💥 Explosão (burst)</button>
+          <button class="btn ghost" id="btnPause" onclick="togglePause()">⏸ Pausar</button>
+          <button class="btn ghost" onclick="clearParticles()">🧹 Limpar</button>
+        </div>
+        <p class="stats">Clique em qualquer ponto da prévia para explodir partículas ali. Ângulo: −90° é para cima, 90° para baixo, 0° para a direita.</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h2>Efeitos do conjunto</h2>
+        <div id="effectList"></div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h2>Código para o seu jogo</h2>
+        <pre id="snippet"></pre>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnCopy" onclick="copySnippet()">📋 Copiar código</button>
+        </div>
+        <p class="stats">Snippet JavaScript (canvas 2D) com os parâmetros atuais do efeito — cole no seu jogo e chame <code>emissor.update(dt)</code> e <code>emissor.draw(ctx)</code> no loop.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-lib" class="tab">
+  <div class="layout">
+    <div class="panel">
+      <h2>Conjunto atual</h2>
+      <label>Nome do conjunto</label><input type="text" id="setName" maxlength="50">
+      <div class="stats" id="libStats" style="margin-top:10px"></div>
+      <h3>Ações</h3>
+      <div class="row">
+        <button class="btn" onclick="newSet()">＋ Novo conjunto</button>
+        <button class="btn ghost" onclick="restoreExample()">↺ Restaurar exemplo</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="btnExport" onclick="exportJSON()">⬇ Exportar JSON</button>
+        <button class="btn ghost" onclick="document.getElementById('fileImport').click()">⬆ Importar JSON</button>
+        <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+      </div>
+      <p class="stats">Tudo fica salvo automaticamente no <b>localStorage</b> deste navegador. O JSON exportado é o formato próprio do ParticleForge (<code>{app:"particleforge", …}</code>).</p>
+    </div>
+    <div class="panel">
+      <h2>Biblioteca de conjuntos</h2>
+      <div id="setList"></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>ParticleForge v1.0.0 · família Forge · feito com 💙 no Brasil 🇧🇷</footer>
+<div id="toast"></div>
+<script>
+"use strict";
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+
+const SHAPES=["circle","square","star","spark"];
+const BLENDS=["lighter","source-over"];
+const EMITTERS=["point","line","circle"];
+const SLIDERS=[
+ {k:"rate",label:"Taxa de emissão (partículas/s)",min:0,max:400,step:1},
+ {k:"life",label:"Vida útil (s)",min:0.1,max:8,step:0.1},
+ {k:"speed",label:"Velocidade inicial (px/s)",min:0,max:600,step:1},
+ {k:"speedVar",label:"Variação de velocidade (%)",min:0,max:100,step:1},
+ {k:"angle",label:"Ângulo/direção (°)",min:-180,max:180,step:1},
+ {k:"spread",label:"Abertura do leque (°)",min:0,max:360,step:1},
+ {k:"gravity",label:"Gravidade (px/s²)",min:-600,max:600,step:5},
+ {k:"wind",label:"Vento (px/s²)",min:-300,max:300,step:5},
+ {k:"drag",label:"Arrasto (freio no ar)",min:0,max:2,step:0.05},
+ {k:"sizeStart",label:"Tamanho inicial (px)",min:1,max:40,step:0.5},
+ {k:"sizeEnd",label:"Tamanho final (px)",min:0,max:40,step:0.5},
+ {k:"alphaStart",label:"Opacidade inicial",min:0,max:1,step:0.05},
+ {k:"alphaEnd",label:"Opacidade final",min:0,max:1,step:0.05},
+ {k:"emitterSize",label:"Tamanho do emissor (%)",min:0,max:100,step:1},
+ {k:"emitterY",label:"Posição vertical do emissor (%)",min:0,max:100,step:1},
+ {k:"burstCount",label:"Partículas por explosão (burst)",min:10,max:400,step:10}
+];
+const BASE={rate:90,life:1.6,speed:160,speedVar:40,angle:-90,spread:60,gravity:120,wind:0,drag:0.2,
+ sizeStart:5,sizeEnd:1,alphaStart:1,alphaEnd:0,colorStart:"#ffd23f",colorEnd:"#ff3b30",rainbow:false,
+ shape:"circle",blend:"lighter",emitter:"point",emitterSize:40,emitterY:60,burstCount:120};
+const PRESETS={
+ "Explosão":{icon:"💥",rate:25,life:1.2,speed:330,speedVar:65,angle:-90,spread:360,gravity:320,wind:0,drag:0.7,sizeStart:6,sizeEnd:1,alphaStart:1,alphaEnd:0,colorStart:"#ffd23f",colorEnd:"#ff3b30",rainbow:false,shape:"circle",blend:"lighter",emitter:"point",emitterSize:10,emitterY:50,burstCount:200},
+ "Faíscas":{icon:"✨",rate:130,life:0.7,speed:270,speedVar:70,angle:-90,spread:75,gravity:520,wind:0,drag:0.1,sizeStart:3,sizeEnd:0,alphaStart:1,alphaEnd:0,colorStart:"#fff3b0",colorEnd:"#ff7b00",rainbow:false,shape:"spark",blend:"lighter",emitter:"point",emitterSize:10,emitterY:75,burstCount:90},
+ "Magia":{icon:"🔮",rate:90,life:2.6,speed:60,speedVar:50,angle:-90,spread:55,gravity:-45,wind:12,drag:0.3,sizeStart:6,sizeEnd:1,alphaStart:1,alphaEnd:0,colorStart:"#c084fc",colorEnd:"#38bdf8",rainbow:false,shape:"star",blend:"lighter",emitter:"circle",emitterSize:45,emitterY:70,burstCount:70},
+ "Chuva":{icon:"🌧️",rate:280,life:1.15,speed:540,speedVar:15,angle:90,spread:6,gravity:0,wind:0,drag:0,sizeStart:2,sizeEnd:2,alphaStart:0.85,alphaEnd:0.4,colorStart:"#7dd3fc",colorEnd:"#2563eb",rainbow:false,shape:"spark",blend:"source-over",emitter:"line",emitterSize:100,emitterY:0,burstCount:60},
+ "Neve":{icon:"❄️",rate:95,life:5,speed:55,speedVar:40,angle:90,spread:28,gravity:18,wind:28,drag:0.4,sizeStart:4.5,sizeEnd:3,alphaStart:0.95,alphaEnd:0.6,colorStart:"#ffffff",colorEnd:"#bfdbfe",rainbow:false,shape:"circle",blend:"source-over",emitter:"line",emitterSize:100,emitterY:0,burstCount:60},
+ "Fumaça":{icon:"💨",rate:48,life:3.6,speed:48,speedVar:40,angle:-90,spread:32,gravity:-28,wind:14,drag:0.5,sizeStart:14,sizeEnd:36,alphaStart:0.38,alphaEnd:0,colorStart:"#c9ced6",colorEnd:"#4b5563",rainbow:false,shape:"circle",blend:"source-over",emitter:"point",emitterSize:15,emitterY:78,burstCount:45},
+ "Confete":{icon:"🎉",rate:150,life:2.9,speed:250,speedVar:55,angle:-90,spread:85,gravity:270,wind:0,drag:0.65,sizeStart:7,sizeEnd:5,alphaStart:1,alphaEnd:0.85,colorStart:"#f472b6",colorEnd:"#facc15",rainbow:true,shape:"square",blend:"source-over",emitter:"line",emitterSize:80,emitterY:8,burstCount:180},
+ "Fogo":{icon:"🔥",rate:230,life:1.15,speed:135,speedVar:45,angle:-90,spread:36,gravity:-170,wind:0,drag:0.4,sizeStart:11,sizeEnd:1,alphaStart:0.95,alphaEnd:0,colorStart:"#fde68a",colorEnd:"#dc2626",rainbow:false,shape:"circle",blend:"lighter",emitter:"circle",emitterSize:38,emitterY:86,burstCount:70}
+};
+let uid=1;
+function clamp(v,min,max){v=+v;if(!isFinite(v))v=min;return Math.min(max,Math.max(min,v));}
+function hexOk(s){return /^#[0-9a-fA-F]{6}$/.test(s||"");}
+function sanitizeEffect(raw){
+ const e=Object.assign({},BASE,raw||{});
+ e.id=(raw&&raw.id)||("fx"+(uid++)+"-"+Date.now().toString(36));
+ e.name=String(e.name||"Efeito sem nome").slice(0,40)||"Efeito sem nome";
+ SLIDERS.forEach(s=>{e[s.k]=clamp(e[s.k],s.min,s.max);});
+ if(!SHAPES.includes(e.shape))e.shape="circle";
+ if(!BLENDS.includes(e.blend))e.blend="lighter";
+ if(!EMITTERS.includes(e.emitter))e.emitter="point";
+ if(!hexOk(e.colorStart))e.colorStart=BASE.colorStart;
+ if(!hexOk(e.colorEnd))e.colorEnd=BASE.colorEnd;
+ e.rainbow=!!e.rainbow;
+ return e;
+}
+function presetEffect(name){return sanitizeEffect(Object.assign({name},PRESETS[name]));}
+function exampleSet(){
+ return {name:"Efeitos de Aurel",sel:0,effects:["Fogo","Magia","Explosão","Neve"].map(presetEffect)};
+}
+const LS_SETS="particleforge.sets",LS_CUR="particleforge.current";
+let sets=[],current=0;
+function save(){try{localStorage.setItem(LS_SETS,JSON.stringify(sets));localStorage.setItem(LS_CUR,String(current));}catch(e){}}
+function load(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(LS_SETS)||"[]");
+  if(Array.isArray(raw)&&raw.length&&raw.every(s=>s&&Array.isArray(s.effects)&&s.effects.length)){
+   sets=raw.map(s=>({name:String(s.name||"Conjunto").slice(0,50),sel:clamp(s.sel||0,0,s.effects.length-1)|0,
+     effects:s.effects.map(sanitizeEffect)}));
+   current=clamp(+localStorage.getItem(LS_CUR)||0,0,sets.length-1)|0;
+   return;
+  }
+ }catch(e){}
+ sets=[exampleSet()];current=0;
+}
+function curSet(){return sets[current];}
+function curEffect(){const s=curSet();return s.effects[clamp(s.sel,0,s.effects.length-1)|0];}
+let toastTimer=null;
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function showTab(name){
+ ["editor","lib"].forEach(n=>{
+  document.getElementById("tab-"+n).classList.toggle("active",n===name);
+  document.getElementById("tabBtn"+(n==="editor"?"Editor":"Lib")).classList.toggle("active",n===name);
+ });
+ if(name==="lib")renderLib();
+}
+
+// ---------- Motor de partículas ----------
+const stage=document.getElementById("stage"),ctx=stage.getContext("2d");
+let particles=[],emitAcc=0,emitted=0,paused=false,lastT=performance.now(),fpsEMA=60,statTimer=0;
+const MAX_PARTICLES=4000;
+function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}
+function emitterPos(e){
+ const W=stage.width,H=stage.height,cx=W/2,cy=H*e.emitterY/100;
+ if(e.emitter==="line")return [cx+(Math.random()-0.5)*W*e.emitterSize/100,cy];
+ if(e.emitter==="circle"){
+  const r=Math.min(W,H)/2*e.emitterSize/100,a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*r;
+  return [cx+Math.cos(a)*d,cy+Math.sin(a)*d];
+ }
+ return [cx,cy];
+}
+function spawn(e,x,y){
+ if(particles.length>=MAX_PARTICLES)return;
+ const ang=(e.angle+(Math.random()-0.5)*e.spread)*Math.PI/180;
+ const sp=e.speed*(1+(Math.random()*2-1)*e.speedVar/100);
+ particles.push({x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,
+  age:0,ttl:Math.max(0.05,e.life*(0.7+Math.random()*0.6)),
+  rot:Math.random()*Math.PI*2,vr:(Math.random()-0.5)*6,
+  hue:Math.floor(Math.random()*360)});
+ emitted++;
+}
+function burstAt(x,y){
+ const e=curEffect();
+ for(let i=0;i<e.burstCount;i++)spawn(e,x,y);
+ updateStats();
+}
+function burst(){const e=curEffect();const p=emitterPos(e);burstAt(p[0],p[1]);}
+function clearParticles(){particles=[];updateStats();}
+function togglePause(){
+ paused=!paused;
+ document.getElementById("btnPause").textContent=paused?"▶ Retomar":"⏸ Pausar";
+ lastT=performance.now();
+}
+function drawShape(p,e,t){
+ const size=e.sizeStart+(e.sizeEnd-e.sizeStart)*t;
+ if(size<=0.05)return;
+ const alpha=e.alphaStart+(e.alphaEnd-e.alphaStart)*t;
+ let col;
+ if(e.rainbow)col="hsla("+p.hue+",95%,65%,"+alpha+")";
+ else{const a=hexRgb(e.colorStart),b=hexRgb(e.colorEnd);
+  col="rgba("+Math.round(a[0]+(b[0]-a[0])*t)+","+Math.round(a[1]+(b[1]-a[1])*t)+","+Math.round(a[2]+(b[2]-a[2])*t)+","+alpha+")";}
+ ctx.fillStyle=col;ctx.strokeStyle=col;
+ if(e.shape==="circle"){ctx.beginPath();ctx.arc(p.x,p.y,size/2,0,Math.PI*2);ctx.fill();}
+ else if(e.shape==="square"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+  ctx.fillRect(-size/2,-size/2,size,size*0.62);ctx.restore();}
+ else if(e.shape==="star"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+  ctx.beginPath();const R=size/2,r=R*0.45;
+  for(let i=0;i<10;i++){const rad=i%2?r:R,a=i*Math.PI/5-Math.PI/2;
+   const px=Math.cos(a)*rad,py=Math.sin(a)*rad;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fill();ctx.restore();}
+ else{const v=Math.hypot(p.vx,p.vy)||1,len=size*2.4;
+  ctx.lineWidth=Math.max(1,size*0.45);ctx.lineCap="round";ctx.beginPath();
+  ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx/v*len,p.y-p.vy/v*len);ctx.stroke();}
+}
+function frame(now){
+ requestAnimationFrame(frame);
+ let dt=(now-lastT)/1000;lastT=now;
+ if(dt>0)fpsEMA=fpsEMA*0.92+(1/Math.max(dt,0.001))*0.08;
+ if(paused)return;
+ dt=Math.min(dt,0.033);
+ const e=curEffect();
+ emitAcc+=e.rate*dt;
+ while(emitAcc>=1){emitAcc-=1;const p=emitterPos(e);spawn(e,p[0],p[1]);}
+ const dragF=Math.exp(-e.drag*dt);
+ particles=particles.filter(p=>{
+  p.age+=dt;
+  if(p.age>=p.ttl)return false;
+  p.vy+=e.gravity*dt;p.vx+=e.wind*dt;
+  p.vx*=dragF;p.vy*=dragF;
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+  return p.x>-90&&p.x<stage.width+90&&p.y>-90&&p.y<stage.height+90;
+ });
+ ctx.clearRect(0,0,stage.width,stage.height);
+ ctx.globalCompositeOperation=e.blend;
+ for(const p of particles)drawShape(p,e,p.age/p.ttl);
+ ctx.globalCompositeOperation="source-over";
+ statTimer+=dt;
+ if(statTimer>0.25){statTimer=0;updateStats();}
+}
+function updateStats(){
+ document.getElementById("statAlive").textContent=particles.length;
+ document.getElementById("statFps").textContent=Math.round(Math.min(fpsEMA,240));
+ document.getElementById("statEmitted").textContent=emitted;
+ document.getElementById("statEffects").textContent=curSet().effects.length;
+}
+stage.addEventListener("click",ev=>{
+ const r=stage.getBoundingClientRect();
+ burstAt((ev.clientX-r.left)*stage.width/r.width,(ev.clientY-r.top)*stage.height/r.height);
+});
+function fitStage(){
+ const w=stage.clientWidth||720;
+ stage.width=w;stage.height=stage.clientHeight||420;
+}
+window.addEventListener("resize",fitStage);
+
+// ---------- Controles ----------
+function buildControls(){
+ const grid=document.getElementById("presetGrid");
+ Object.keys(PRESETS).forEach(name=>{
+  const b=document.createElement("button");
+  b.textContent=PRESETS[name].icon+" "+name;b.dataset.preset=name;
+  b.onclick=()=>applyPreset(name);
+  grid.appendChild(b);
+ });
+ const wrap=document.getElementById("slidersEmissao");
+ SLIDERS.forEach(s=>{
+  const lab=document.createElement("label");
+  lab.innerHTML=s.label+" <b id='val_"+s.k+"'></b>";
+  const inp=document.createElement("input");
+  inp.type="range";inp.id="f_"+s.k;inp.min=s.min;inp.max=s.max;inp.step=s.step;
+  inp.addEventListener("input",()=>{
+   curEffect()[s.k]=clamp(inp.value,s.min,s.max);
+   document.getElementById("val_"+s.k).textContent=fmtVal(curEffect()[s.k]);
+   save();renderSnippet();renderList();
+  });
+  wrap.appendChild(lab);wrap.appendChild(inp);
+ });
+ const bind=(id,key,after)=>document.getElementById(id).addEventListener("input",ev=>{
+  curEffect()[key]=ev.target.type==="checkbox"?ev.target.checked:ev.target.value;
+  save();renderSnippet();renderList();if(after)after();
+ });
+ bind("fName","name");bind("fShape","shape");bind("fBlend","blend");
+ bind("fEmitter","emitter");bind("fColorStart","colorStart");
+ bind("fColorEnd","colorEnd");bind("fRainbow","rainbow");
+ document.getElementById("setName").addEventListener("input",ev=>{
+  curSet().name=ev.target.value.slice(0,50);save();renderLibStats();
+ });
+ document.getElementById("fileImport").addEventListener("change",ev=>{
+  const f=ev.target.files[0];ev.target.value="";
+  if(!f)return;
+  f.text().then(txt=>{
+   let data;try{data=JSON.parse(txt);}catch(e){toast("❌ Arquivo não é um JSON válido.");return;}
+   importData(data);
+  }).catch(()=>toast("❌ Não consegui ler o arquivo."));
+ });
+}
+function fmtVal(v){return (Math.round(v*100)/100).toString().replace(".",",");}
+function syncForm(){
+ const e=curEffect();
+ document.getElementById("fName").value=e.name;
+ SLIDERS.forEach(s=>{
+  document.getElementById("f_"+s.k).value=e[s.k];
+  document.getElementById("val_"+s.k).textContent=fmtVal(e[s.k]);
+ });
+ document.getElementById("fShape").value=e.shape;
+ document.getElementById("fBlend").value=e.blend;
+ document.getElementById("fEmitter").value=e.emitter;
+ document.getElementById("fColorStart").value=e.colorStart;
+ document.getElementById("fColorEnd").value=e.colorEnd;
+ document.getElementById("fRainbow").checked=e.rainbow;
+ document.getElementById("setName").value=curSet().name;
+}
+function applyPreset(name){
+ const s=curSet(),old=curEffect();
+ s.effects[s.sel]=sanitizeEffect(Object.assign({},PRESETS[name],{name,id:old.id}));
+ save();syncForm();renderList();renderSnippet();burst();
+ toast(PRESETS[name].icon+" Preset "+name+" aplicado!");
+}
+function selectEffect(i){
+ curSet().sel=i;save();syncForm();renderList();renderSnippet();updateStats();
+}
+function renderList(){
+ const s=curSet(),list=document.getElementById("effectList");
+ list.innerHTML="";
+ s.effects.forEach((e,i)=>{
+  const d=document.createElement("div");
+  d.className="effect"+(i===s.sel?" sel":"");d.dataset.index=i;
+  const shapeName={circle:"círculo",square:"quadrado",star:"estrela",spark:"faísca"}[e.shape];
+  d.innerHTML="<span class='dot' style='background:linear-gradient(135deg,"+e.colorStart+","+e.colorEnd+")'></span>"+
+   "<span class='info'><span class='name'></span><div class='sub'>"+e.rate+" part/s · vida "+fmtVal(e.life)+"s · "+shapeName+
+   " · "+(e.blend==="lighter"?"brilho aditivo":"normal")+"</div></span>";
+  d.querySelector(".name").textContent=e.name;
+  d.onclick=()=>selectEffect(i);
+  list.appendChild(d);
+ });
+ updateStats();
+}
+
+// ---------- CRUD de efeitos ----------
+function newEffect(){
+ const s=curSet();
+ s.effects.push(sanitizeEffect(Object.assign({},BASE,{name:"Novo efeito "+(s.effects.length+1)})));
+ s.sel=s.effects.length-1;save();syncForm();renderList();renderSnippet();burst();
+}
+function duplicateEffect(){
+ const s=curSet(),copy=sanitizeEffect(JSON.parse(JSON.stringify(curEffect())));
+ copy.id="fx"+(uid++)+"-"+Date.now().toString(36);
+ copy.name=(curEffect().name+" (cópia)").slice(0,40);
+ s.effects.splice(s.sel+1,0,copy);s.sel++;save();syncForm();renderList();renderSnippet();
+ toast("⧉ Efeito duplicado.");
+}
+const RANDOM_NAMES=["Brilho","Faísca","Névoa","Chama","Cristal","Vento","Aurora","Pó de fada","Tempestade","Brasa"];
+function randomEffect(){
+ const s=curSet(),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+ const hue=Math.floor(Math.random()*360);
+ const hsl=h=>{const c=document.createElement("canvas").getContext("2d");
+  c.fillStyle="hsl("+h+",90%,60%)";return c.fillStyle;};
+ const e=sanitizeEffect({name:pick(RANDOM_NAMES)+" "+pick(["mágico","selvagem","suave","intenso","lunar","solar"]),
+  rate:Math.round(rnd(30,320)),life:+rnd(0.5,4).toFixed(1),speed:Math.round(rnd(40,420)),
+  speedVar:Math.round(rnd(10,80)),angle:Math.round(rnd(-180,180)),spread:Math.round(rnd(15,360)),
+  gravity:Math.round(rnd(-250,450)),wind:Math.round(rnd(-80,80)),drag:+rnd(0,1.2).toFixed(2),
+  sizeStart:+rnd(2,16).toFixed(1),sizeEnd:+rnd(0,10).toFixed(1),
+  alphaStart:1,alphaEnd:0,colorStart:hsl(hue),colorEnd:hsl((hue+70)%360),
+  rainbow:Math.random()<0.25,shape:pick(SHAPES),blend:pick(BLENDS),emitter:pick(EMITTERS),
+  emitterSize:Math.round(rnd(5,90)),emitterY:Math.round(rnd(15,85)),burstCount:Math.round(rnd(40,260)/10)*10});
+ s.effects.push(e);s.sel=s.effects.length-1;
+ save();syncForm();renderList();renderSnippet();burst();
+ toast("🎲 Efeito aleatório: "+e.name);
+}
+function deleteEffect(){
+ const s=curSet();
+ if(s.effects.length<=1){toast("⚠️ O conjunto precisa de pelo menos um efeito.");return;}
+ const gone=curEffect().name;
+ s.effects.splice(s.sel,1);s.sel=Math.min(s.sel,s.effects.length-1);
+ save();syncForm();renderList();renderSnippet();
+ toast("🗑 “"+gone+"” excluído.");
+}
+
+// ---------- Conjuntos / biblioteca ----------
+function newSet(){
+ sets.push({name:"Novo conjunto "+(sets.length+1),sel:0,effects:[presetEffect("Magia")]});
+ current=sets.length-1;save();syncForm();renderList();renderSnippet();renderLib();burst();
+ toast("📚 Novo conjunto criado.");
+}
+function restoreExample(){
+ sets.push(exampleSet());current=sets.length-1;
+ save();syncForm();renderList();renderSnippet();renderLib();burst();
+ toast("↺ Exemplo “Efeitos de Aurel” restaurado.");
+}
+function openSet(i){
+ current=i;save();syncForm();renderList();renderSnippet();renderLib();showTab("editor");burst();
+}
+function deleteSet(i){
+ if(sets.length<=1){toast("⚠️ Precisa existir pelo menos um conjunto.");return;}
+ const gone=sets[i].name;sets.splice(i,1);
+ if(current>=sets.length)current=sets.length-1;
+ save();syncForm();renderList();renderSnippet();renderLib();
+ toast("🗑 Conjunto “"+gone+"” excluído.");
+}
+function renderLibStats(){
+ document.getElementById("libStats").innerHTML=
+  "Conjunto <b></b> · <b>"+curSet().effects.length+"</b> efeito(s) · <b>"+sets.length+"</b> conjunto(s) na biblioteca";
+ document.querySelector("#libStats b").textContent="“"+curSet().name+"”";
+}
+function renderLib(){
+ renderLibStats();
+ const list=document.getElementById("setList");list.innerHTML="";
+ sets.forEach((s,i)=>{
+  const d=document.createElement("div");d.className="setrow";
+  d.innerHTML="<span class='info'><span class='name'></span><div class='sub'>"+s.effects.length+
+   " efeito(s): "+s.effects.map(e=>e.name).join(", ").slice(0,90)+"</div></span>";
+  d.querySelector(".name").textContent=(i===current?"⭐ ":"")+s.name;
+  const open=document.createElement("button");open.className="btn small";open.textContent="Abrir";
+  open.onclick=()=>openSet(i);
+  const del=document.createElement("button");del.className="btn small danger";del.textContent="Excluir";
+  del.onclick=()=>deleteSet(i);
+  d.appendChild(open);d.appendChild(del);list.appendChild(d);
+ });
+}
+
+// ---------- Exportar / importar ----------
+function exportData(){
+ const s=curSet();
+ return {app:"particleforge",version:"1.0.0",name:s.name,
+  effects:s.effects.map(e=>{const c=Object.assign({},e);delete c.id;return c;})};
+}
+function exportJSON(){
+ const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download=(curSet().name||"particleforge").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").toLowerCase()+".particleforge.json";
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ toast("⬇ JSON exportado!");
+}
+function importData(data){
+ if(!data||typeof data!=="object"||data.app!=="particleforge"||!Array.isArray(data.effects)||!data.effects.length){
+  toast("❌ JSON recusado: não é um conjunto do ParticleForge.");return false;
+ }
+ const effects=data.effects.filter(e=>e&&typeof e==="object").map(sanitizeEffect);
+ if(!effects.length){toast("❌ JSON recusado: nenhum efeito válido.");return false;}
+ sets.push({name:String(data.name||"Conjunto importado").slice(0,50),sel:0,effects});
+ current=sets.length-1;
+ save();syncForm();renderList();renderSnippet();renderLib();burst();
+ toast("⬆ Conjunto “"+curSet().name+"” importado com "+effects.length+" efeito(s)!");
+ return true;
+}
+
+// ---------- Snippet ----------
+function snippetText(){
+ const e=curEffect();
+ const params={rate:e.rate,life:e.life,speed:e.speed,speedVar:e.speedVar,angle:e.angle,spread:e.spread,
+  gravity:e.gravity,wind:e.wind,drag:e.drag,sizeStart:e.sizeStart,sizeEnd:e.sizeEnd,
+  alphaStart:e.alphaStart,alphaEnd:e.alphaEnd,colorStart:e.colorStart,colorEnd:e.colorEnd,
+  rainbow:e.rainbow,shape:e.shape,blend:e.blend,emitter:e.emitter,emitterSize:e.emitterSize,
+  emitterY:e.emitterY,burstCount:e.burstCount};
+ return "// Efeito \""+e.name+"\" — gerado pelo ParticleForge v1.0.0\n"+
+ "const efeito = "+JSON.stringify(params,null,2)+";\n\n"+
+ "class EmissorParticulas {\n"+
+ "  constructor(x,y){this.x=x;this.y=y;this.ps=[];this.acc=0;}\n"+
+ "  spawn(x,y){const e=efeito,a=(e.angle+(Math.random()-.5)*e.spread)*Math.PI/180,\n"+
+ "    sp=e.speed*(1+(Math.random()*2-1)*e.speedVar/100);\n"+
+ "    this.ps.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,age:0,\n"+
+ "      ttl:Math.max(.05,e.life*(.7+Math.random()*.6)),rot:Math.random()*6.28,\n"+
+ "      hue:Math.random()*360|0});}\n"+
+ "  burst(x=this.x,y=this.y){for(let i=0;i<efeito.burstCount;i++)this.spawn(x,y);}\n"+
+ "  update(dt){const e=efeito;this.acc+=e.rate*dt;\n"+
+ "    while(this.acc>=1){this.acc--;this.spawn(this.x,this.y);}\n"+
+ "    const f=Math.exp(-e.drag*dt);\n"+
+ "    this.ps=this.ps.filter(p=>{p.age+=dt;if(p.age>=p.ttl)return false;\n"+
+ "      p.vy+=e.gravity*dt;p.vx+=e.wind*dt;p.vx*=f;p.vy*=f;\n"+
+ "      p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=dt*3;return true;});}\n"+
+ "  draw(ctx){const e=efeito;ctx.save();ctx.globalCompositeOperation=e.blend;\n"+
+ "    for(const p of this.ps){const t=p.age/p.ttl,\n"+
+ "      s=e.sizeStart+(e.sizeEnd-e.sizeStart)*t,\n"+
+ "      a=e.alphaStart+(e.alphaEnd-e.alphaStart)*t;\n"+
+ "      ctx.globalAlpha=Math.max(0,a);\n"+
+ "      ctx.fillStyle=e.rainbow?`hsl(${p.hue},95%,65%)`:(t<.5?e.colorStart:e.colorEnd);\n"+
+ "      ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.1,s/2),0,6.29);ctx.fill();}\n"+
+ "    ctx.restore();}\n"+
+ "}\n"+
+ "// Uso: const emissor=new EmissorParticulas(400,300);\n"+
+ "// no loop: emissor.update(dt); emissor.draw(ctx);  // dt em segundos\n"+
+ "// explosão: emissor.burst();";
+}
+function renderSnippet(){document.getElementById("snippet").textContent=snippetText();}
+function copySnippet(){
+ const txt=snippetText();
+ const done=()=>toast("📋 Código copiado!");
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+ else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+ const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
+ ta.select();try{document.execCommand("copy");done();}catch(e){toast("⚠️ Copie o código manualmente.");}
+ ta.remove();
+}
+
+// ---------- Início ----------
+load();buildControls();drawLiaInto(document.getElementById("mascot"));
+syncForm();renderList();renderSnippet();renderLib();fitStage();updateStats();
+requestAnimationFrame(frame);
+setTimeout(()=>burst(),350);
+window.ParticleForge={state:()=>({sets:JSON.parse(JSON.stringify(sets)),current}),
+ alive:()=>particles.length,emitted:()=>emitted,applyPreset,burst,clearParticles,
+ exportData,importData,selectEffect,newEffect,duplicateEffect,deleteEffect,randomEffect,
+ snippetText,curEffect:()=>JSON.parse(JSON.stringify(curEffect()))};
+</script>
+</body>
+</html>
